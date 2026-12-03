@@ -30,13 +30,16 @@ changelog:
 # -----------------------------------------------------------------------------
 #  Release vorbereiten
 # -----------------------------------------------------------------------------
-release:
-	@echo "Erstelle Release..."
-	@$(MAKE) changelog
-	@echo ""
-	@echo "Bitte neuen Tag setzen:"
-	@echo "  git tag -a vX.Y.Z -m \"Release\""
-	@echo ""
+release: verify-version syntax lint test
+	@ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	VERSION="$$(tr -d '[:space:]' < "$$ROOT/VERSION")"; \
+	grep -q "^## $$VERSION " "$$ROOT/CHANGELOG.md" || { echo "CHANGELOG.md hat keinen Abschnitt für $$VERSION"; exit 1; }; \
+	echo ""; \
+	echo "Release $$VERSION ist vorbereitet (Prüfungen grün, CHANGELOG vorhanden). Nächste Schritte:"; \
+	echo "  1. committen und auf main pushen, CI abwarten"; \
+	echo "  2. git tag -a v$$VERSION -m \"Script-Framework $$VERSION\" && git push origin v$$VERSION"; \
+	echo "  3. Release-Workflow prüfen, dann: make -C Bash dist REF=v$$VERSION (SHA-256 vergleichen)"; \
+	echo "Details: docs/DISTRIBUTION.md"
 
 # -----------------------------------------------------------------------------
 #  Syntax-Checks für alle Skripte

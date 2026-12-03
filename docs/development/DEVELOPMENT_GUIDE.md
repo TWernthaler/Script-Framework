@@ -30,7 +30,7 @@ STRICT_MODE=1 ./Bash/bin/update.sh --dry-run
 # SSOT hierarchy (read in order):
 cat ReadMe.md                           # Quick Start + TISAX overview
 cat Bash/ReadMe.md                      # Module inventory + env-concept
-cat docs/development/project-overview.md # Architecture + roadmap
+cat docs/DISTRIBUTION.md                 # Release, Verteilung, Modulregeln
 ```
 
 ---
@@ -44,6 +44,12 @@ Follow naming convention: **lib_<functionality>.sh**
 Examples:
 - `lib_json_log.sh` → function `lib_json_log()`
 - `lib_health_check.sh` → function `lib_health_check()`
+
+**Standalone loadable (REQUIRED for new modules):**  
+A module must work when loaded alone via `sf_load <name>`. Use framework helpers such as
+`lib_log_*` or `lib_is_true` only if they exist (`declare -F lib_log_warn`), never call
+`lib_load_env` implicitly, never fail the caller (return 0 for non-critical errors), and
+respect `DRY_RUN`. See [DISTRIBUTION.md](../DISTRIBUTION.md#modulregeln).
 
 **Alphabetical Order (CRITICAL):**  
 Modules MUST be inserted alphabetically in `Bash/lib/`. Verify sort after adding:
@@ -177,6 +183,18 @@ See ReadMe.md for module inventory."
 git push
 ```
 
+### Step 7: Release
+
+New modules reach projects only through a release (see [DISTRIBUTION.md](../DISTRIBUTION.md#release-erstellen)):
+
+```bash
+echo "1.2.0" > VERSION            # SemVer: new module = MINOR, breaking change = MAJOR
+# add a section to CHANGELOG.md, commit, push to main, wait for green CI
+git tag -a v1.2.0 -m "Script-Framework 1.2.0"
+git push origin v1.2.0            # release workflow publishes archive + SHA-256
+make -C Bash dist REF=v1.2.0      # rebuild locally, compare SHA-256 with the release
+```
+
 ---
 
 ## 🔒 TISAX Compliance Checklist
@@ -212,7 +230,7 @@ When adding/modifying code, verify:
   # shellcheck disable=SC2086 (safe here because...)
   $command_with_vars
   ```
-- [ ] Deviation logged in [Evidence/05-deviations/](../../Evidence/05-deviations/)
+- [ ] Deviation logged in the private evidence repository (deviations)
 - [ ] Plan to remove exception in future PR
 
 ---
@@ -279,9 +297,9 @@ declare -p | grep ^declare
 ## 📚 Related Documentation
 
 - [Bash/ReadMe.md](../../Bash/ReadMe.md) – Module inventory (SSOT)
-- [project-overview.md](./project-overview.md) – Architecture overview
+- [DISTRIBUTION.md](../DISTRIBUTION.md) – Release process, distribution, module rules
 - [CI_CD.md](./CI_CD.md) – CI/CD pipeline explanation
-- [Evidence/05-deviations/](../../Evidence/05-deviations/) – Documented exceptions
+- Evidence (quality gates, traceability, deviations) is kept in a private repository, not in this public one
 
 ---
 

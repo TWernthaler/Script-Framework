@@ -2,6 +2,16 @@
 
 Alle relevanten Änderungen. Versionen folgen [SemVer](https://semver.org/lang/de/).
 
+## Unreleased
+
+### Geändert
+- Doku an den tatsächlichen Stand angepasst: `CI_CD.md` neu (nur GitHub Actions, Release-Workflow,
+  Supply-Chain-Regeln, SHA-256), `Bash/ReadMe.md` Struktur aktualisiert, `DEVELOPMENT_GUIDE.md` mit
+  Modulregel „allein ladbar“ und Release-Schritt, tote Links auf nicht veröffentlichte Dateien entfernt,
+  Evidence als privat gekennzeichnet.
+- `make release` prüft VERSION, CHANGELOG und alle Prüfstufen und nennt die Release-Schritte
+  (erzeugt keinen Changelog aus dem Git-Log mehr).
+
 ## 1.1.0 – 2026-12-03
 
 ### Neu

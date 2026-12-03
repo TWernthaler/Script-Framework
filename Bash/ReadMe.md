@@ -254,9 +254,10 @@ Framework-Übersicht
 
 Dokumentation der Bash-Sektion
 
-### Evidence/
+### Evidence (privat)
 
-Auditierbare Nachweisablage (TISAX) mit standardisierter Struktur:
+Auditierbare Nachweisablage (TISAX) mit standardisierter Struktur. Sie wird in einem
+separaten, nicht öffentlichen Repository geführt und ist nicht Teil dieses Repositories:
 
 - `Evidence/01-quality-gates/`
 - `Evidence/02-change-traceability/`
@@ -268,57 +269,42 @@ Auditierbare Nachweisablage (TISAX) mit standardisierter Struktur:
 
 ## Vollständige Bash-Framework-Struktur
 
+```text
 Script-Framework/
- │
+ ├── VERSION                       aktuelle Version (SemVer)
+ ├── CHANGELOG.md                  gepflegter Changelog (Release-Notizen)
+ ├── LICENSE                       MIT
  ├── ReadMe.md
- ├── Evidence/
- │   ├── 01-quality-gates/
- │   ├── 02-change-traceability/
- │   ├── 03-config-security/
- │   ├── 04-ci-runs/
- │   └── 05-deviations/
- │
- ├── Bash/
- │   ├── bin/
- │   │   ├── update.sh
- │   │   ├── generate-changelog.sh
- │   │   ├── generate-all-tests.sh
- │   │   ├── new-module.sh
- │   │   ├── new-script.sh
- │   │   └── new-test.sh
- │   │
- │   ├── lib/
- │   │   ├── lib_cli_parse.sh
- │   │   ├── lib_health_check.sh
- │   │   ├── lib_json_log.sh
- │   │   ├── lib_load_env.sh
- │   │   ├── lib_log.sh
- │   │   ├── lib_perform_update.sh
- │   │   ├── lib_rotate_logs.sh
- │   │   ├── lib_self_update.sh
- │   │   ├── lib_send_mail.sh
- │   │   ├── lib_sysinfo.sh
- │   │   ├── lib_utils.sh
- │   │   └── lib_version.sh
- │   │
- │   ├── CHANGELOG.md
- │   ├── Makefile
- │   └── ReadMe.md
- │
- ├── PowerShell/
- │   ├── bin/
- │   ├── lib/
- │   ├── CHANGELOG.md
- │   └── ReadMe.md
- │
- ├── BATCH/
- │   ├── bin/
- │   ├── lib/
- │   ├── CHANGELOG.md
- │   └── ReadMe.md
- │
- └── Templates/
-     └── SCRIPT_HEADER_TISAX.txt
+ ├── docs/
+ │   ├── DISTRIBUTION.md           Release-Ablauf, Nutzung in Projekten, Modulregeln
+ │   └── development/              DEVELOPMENT_GUIDE.md, CI_CD.md
+ ├── Templates/
+ │   └── SCRIPT_HEADER_TISAX.txt
+ ├── .github/
+ │   ├── workflows/                bash-framework.yml (CI), release.yml (Release)
+ │   └── dependabot.yml
+ └── Bash/
+     ├── Makefile                  syntax, lint, test, dist, verify-version, …
+     ├── ReadMe.md
+     ├── sf-load.sh                Modul-Loader, sf_require_version
+     ├── bootstrap/
+     │   └── sf-bootstrap.sh       wird in Projekte kopiert (Bootstrap v1)
+     ├── bin/
+     │   ├── sf                    install, pin, list, check, remove
+     │   ├── update.sh
+     │   ├── generate-changelog.sh
+     │   ├── generate-all-tests.sh
+     │   ├── new-module.sh
+     │   ├── new-script.sh
+     │   └── new-test.sh
+     ├── lib/                      lib_cli_parse, lib_health_check, lib_heartbeat, lib_json_log,
+     │                             lib_load_env, lib_log, lib_perform_update, lib_rotate_logs,
+     │                             lib_self_update, lib_send_mail, lib_sysinfo, lib_utils, lib_version
+     └── tests/                    test_<modul>.sh, test_bootstrap.sh, test-runner.sh
+```
+
+PowerShell- und Batch-Module sind geplant und folgen demselben Aufbau. Die frühere
+interne Struktur mit `Evidence/` ist nicht Teil des öffentlichen Repositories.
 
 ---
 

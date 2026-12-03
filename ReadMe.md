@@ -13,6 +13,8 @@ Ein modulares, TISAX-konformes Framework für Bash-, PowerShell- und Batch-Skrip
 - Health-Checks
 - Log-Rotation
 - E-Mail-Benachrichtigung
+- Heartbeat-Pings an Healthchecks (Totmannschalter für geplante Jobs)
+- Verteilung über versionierte Releases mit SHA-256-Pin und Bootstrap (`docs/DISTRIBUTION.md`)
 - CLI-Parser
 - DRY-RUN-Unterstützung in allen Modulen
 - TISAX-konforme Dokumentationsvorlage
@@ -47,7 +49,7 @@ Skriptsprachen im Framework (Bash, PowerShell, Batch):
 	- CI-Protokolle (Syntax, Lint, Tests)
 	- Git-Historie und CHANGELOG
 	- Dokumentierte Prozess- und Rollenbeschreibung in den ReadMe-Dateien
-	- Strukturierter Nachweisablagepfad unter `Evidence/`
+	- Strukturierte Nachweisablage in einem separaten, nicht öffentlichen Repository
 
 5. Abweichungsmanagement
 	- Temporäre Ausnahmen (z. B. Linter-Disable) müssen im Code begründet sein.
@@ -59,7 +61,7 @@ Skriptsprachen im Framework (Bash, PowerShell, Batch):
 |---------------------|-------------------------------------------------|
 | `make version`      | Zeigt aktuelle Git-Version                      |
 | `make changelog`    | Erzeugt `CHANGELOG.md` aus Git-Historie         |
-| `make release`      | Release vorbereiten + Tagging-Hinweis           |
+| `make release`      | Prüft VERSION, CHANGELOG und alle Gates; nennt die Release-Schritte |
 | `make syntax`       | Syntaxprüfung aller Bash-Skripte                |
 | `make lint`         | ShellCheck + yamllint (prophylaktisch)          |
 | `make install-hooks`| Aktiviert Repo-Git-Hooks (`.githooks/`)         |
