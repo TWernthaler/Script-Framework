@@ -18,6 +18,8 @@ Alle relevanten Änderungen. Versionen folgen [SemVer](https://semver.org/lang/d
 - `docs/DISTRIBUTION.md`: Release-Ablauf, Nutzung in Projekten, Modulregeln.
 
 ### Geändert
+- CI: eigener Checkout-Schritt für das SHA-256-Repository (`actions/checkout` unterstützt
+  nur SHA-1).
 - CI läuft auf `main` (vorher `master`, griff im neuen Repo nie); Actions auf Commit-SHAs
   gepinnt, `upload-artifact` v4, `setup-python` v5 ohne pip-Cache.
 - `make lint`: ShellCheck-Befunde in `lib/`, `bin/`, `tests/` werden nicht mehr durch die
