@@ -1,0 +1,5 @@
+# Nicht ins Release-Archiv (git archive / make dist) übernehmen
+.github/        export-ignore
+.githooks/      export-ignore
+.gitattributes  export-ignore
+.yamllint.yml   export-ignore

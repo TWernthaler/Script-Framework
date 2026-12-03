@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  File:         sf
+#  Purpose:      Verwaltung installierter Script-Framework-Versionen und der
+#                Projekt-Pins (.script-framework).
+#
+#  Usage:        sf install <version> <sha256> | sf install --pin <datei>
+#                sf pin <version> [projektordner...]
+#                sf list
+#                sf check [projektordner...]
+#                sf remove <version>
+#                sf version
+#
+#  License:      MIT
+# =============================================================================
+
+set -euo pipefail
+
+_SF_BIN_DIR_="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+_SF_ROOT_="$(cd "$_SF_BIN_DIR_/../.." && pwd)"
+# shellcheck source=../bootstrap/sf-bootstrap.sh
+source "$_SF_ROOT_/Bash/bootstrap/sf-bootstrap.sh"
+export SF_HOME="$_SF_ROOT_"
+export SF_VERSION=""
+# shellcheck source=../sf-load.sh
+source "$_SF_ROOT_/Bash/sf-load.sh"
+
+SF_RELEASE_API="${SF_RELEASE_API:-https://api.github.com/repos/TWernthaler/Script-Framework/releases/latest}"
+
+usage() {
+    cat <<'EOF'
+Usage: sf <command> [arguments]
+
+  install <version> <sha256>   Install a release (checksum verified)
+  install --pin <file>         Install the version pinned in a .script-framework file
+  pin <version> [dir...]       Write .script-framework with the published checksum
+  list                         List installed versions
+  check [--offline] [dir...]   Check project pins, installation and bootstrap copies
+  remove <version>             Remove an installed version
+  version                      Show framework and bootstrap version
+
+Environment: SF_PREFIX (default /usr/local/lib/kns/script-framework),
+             SF_SOURCE (https release URL or local directory), SF_NO_SUDO=1
+EOF
+}
+
+cmd_install() {
+    if [[ "${1:-}" == "--pin" ]]; then
+        sf_read_pin "${2:?pin file required}"
+        sf_install "$SF_PIN_VERSION" "$SF_PIN_SHA256"
+    else
+        local version="${1:?version required}" sha="${2:?sha256 required}"
+        [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { _sf_die "invalid version: $version"; return 1; }
+        [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { _sf_die "invalid sha256: $sha"; return 1; }
+        sf_install "$version" "$sha"
+    fi
+}
+
+# Schreibt/aktualisiert .script-framework mit der veröffentlichten Prüfsumme.
+# Die Prüfsumme kommt aus der .sha256-Datei des Releases (bei https über TLS);
+# der resultierende Pin wird im Projekt per Review/Commit bestätigt.
+cmd_pin() {
+    local version="${1:?version required}" sha dir name tmp
+    shift
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { _sf_die "invalid version: $version"; return 1; }
+    name="script-framework-$version.tar.gz"
+    tmp="$(mktemp -d)"
+    case "$SF_SOURCE" in
+        https://*)
+            curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --max-time 60 \
+                -o "$tmp/$name.sha256" "$SF_SOURCE/v$version/$name.sha256" \
+                || { rm -rf "$tmp"; _sf_die "cannot download checksum for $version"; return 1; }
+            ;;
+        *)
+            local src="${SF_SOURCE#file://}"
+            cp "$src/$name.sha256" "$tmp/" 2>/dev/null || cp "$src/v$version/$name.sha256" "$tmp/" \
+                || { rm -rf "$tmp"; _sf_die "checksum file not found in $src"; return 1; }
+            ;;
+    esac
+    sha="$(awk -v n="$name" '$2 == n || $2 == "*"n {print $1}' "$tmp/$name.sha256")"
+    rm -rf "$tmp"
+    [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { _sf_die "invalid checksum file for $version"; return 1; }
+    [[ $# -gt 0 ]] || set -- .
+    for dir in "$@"; do
+        printf '# Script-Framework-Version für dieses Projekt (verwaltet mit "sf pin").\nSCRIPT_FRAMEWORK_VERSION=%s\nSCRIPT_FRAMEWORK_SHA256=%s\n' \
+            "$version" "$sha" > "$dir/.script-framework"
+        printf '%s: pinned Script-Framework %s (%s)\n' "$dir" "$version" "$sha"
+    done
+}
+
+cmd_list() {
+    local marker found=0
+    for marker in "$SF_PREFIX"/*/.sf-install; do
+        [[ -f "$marker" ]] || continue
+        found=1
+        printf '%-10s %s  installed %s\n' \
+            "$(sed -n 's/^version=//p' "$marker")" \
+            "$(sed -n 's/^sha256=//p' "$marker" | cut -c1-16)" \
+            "$(sed -n 's/^installed_at=//p' "$marker")"
+    done
+    (( found )) || echo "No Script-Framework versions installed in $SF_PREFIX"
+}
+
+latest_release() {
+    command -v curl >/dev/null 2>&1 || return 0
+    curl -fsS --proto '=https' --max-time 15 "$SF_RELEASE_API" 2>/dev/null \
+        | sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' | head -n 1
+}
+
+cmd_check() {
+    local dir status latest copy_version rc=0 online=1
+    if [[ "${1:-}" == "--offline" ]]; then online=0; shift; fi
+    [[ $# -gt 0 ]] || set -- .
+    latest=""
+    (( online )) && latest="$(latest_release || true)"
+    printf 'Script-Framework prefix: %s   latest release: %s   bootstrap: v%s\n' \
+        "$SF_PREFIX" "${latest:-unknown}" "$SF_BOOTSTRAP_VERSION"
+    for dir in "$@"; do
+        if ! sf_read_pin "$dir/.script-framework" 2>/dev/null; then
+            printf '%-40s NO PIN (.script-framework missing or invalid)\n' "$dir"; rc=1; continue
+        fi
+        if sf_installed_ok "$SF_PIN_VERSION" "$SF_PIN_SHA256"; then
+            status="installed"
+        elif [[ -e "$SF_PREFIX/$SF_PIN_VERSION" ]]; then
+            status="CHECKSUM MISMATCH"; rc=1
+        else
+            status="not installed"; rc=1
+        fi
+        if [[ -n "$latest" && "$(sf_version_compare "$SF_PIN_VERSION" "$latest")" -lt 0 ]]; then
+            status="$status, update available ($latest)"
+        fi
+        copy_version="$(sed -n 's/^SF_BOOTSTRAP_VERSION=//p' "$dir/scripts/lib/sf-bootstrap.sh" 2>/dev/null || true)"
+        if [[ -n "$copy_version" && "$copy_version" != "$SF_BOOTSTRAP_VERSION" ]]; then
+            status="$status, bootstrap copy v$copy_version (current v$SF_BOOTSTRAP_VERSION)"; rc=1
+        fi
+        printf '%-40s %s  %s\n' "$dir" "$SF_PIN_VERSION" "$status"
+    done
+    return "$rc"
+}
+
+cmd_remove() {
+    local version="${1:?version required}"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { _sf_die "invalid version: $version"; return 1; }
+    [[ -f "$SF_PREFIX/$version/.sf-install" ]] || { _sf_die "version not installed: $version"; return 1; }
+    _sf_priv rm -rf "${SF_PREFIX:?}/$version"
+    echo "Removed Script-Framework $version"
+}
+
+main() {
+    local command="${1:-}"
+    shift || true
+    case "$command" in
+        install) cmd_install "$@" ;;
+        pin) cmd_pin "$@" ;;
+        list) cmd_list ;;
+        check) cmd_check "$@" ;;
+        remove) cmd_remove "$@" ;;
+        version) echo "Script-Framework $(tr -d '[:space:]' < "$_SF_ROOT_/VERSION") (bootstrap v$SF_BOOTSTRAP_VERSION)" ;;
+        -h|--help|help|"") usage ;;
+        *) _sf_die "unknown command: $command"; usage; exit 2 ;;
+    esac
+}
+
+main "$@"

@@ -27,7 +27,8 @@ Thumbs.db
 *.bak
 
 # Generated Files
-CHANGELOG.md
+# Automatisch erzeugt (make changelog); der gepflegte CHANGELOG.md im Wurzelverzeichnis wird versioniert
+/Bash/CHANGELOG.md
 *.generated
 
 # Test Coverage
@@ -37,3 +38,6 @@ coverage/
 # Local validation and audit reports (do not version)
 reports/validation-audits/
 reports/*.txt
+
+# Release-Archive (make dist)
+dist/

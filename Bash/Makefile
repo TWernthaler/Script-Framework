@@ -10,7 +10,7 @@
 
 FRAMEWORK_ROOT := $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST))))
 
-.PHONY: version changelog release test syntax lint install-hooks generate-tests
+.PHONY: version changelog release test syntax lint install-hooks generate-tests dist verify-version
 
 # -----------------------------------------------------------------------------
 #  Version anzeigen (aus Git-Tags)
@@ -46,6 +46,7 @@ syntax:
 	@bash -n $(FRAMEWORK_ROOT)/bin/*.sh
 	@bash -n $(FRAMEWORK_ROOT)/lib/*.sh
 	@bash -n $(FRAMEWORK_ROOT)/tests/*.sh
+	@bash -n $(FRAMEWORK_ROOT)/bin/sf $(FRAMEWORK_ROOT)/sf-load.sh $(FRAMEWORK_ROOT)/bootstrap/*.sh
 	@ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
 	bash -n "$$ROOT/.githooks/pre-commit" "$$ROOT/.githooks/pre-push" "$$ROOT/.githooks/post-commit"
 	@echo "Syntax-Checks OK."
@@ -63,8 +64,9 @@ test:
 lint:
 	@echo "Starte Linting (shellcheck + yamllint)..."
 	@if command -v shellcheck >/dev/null 2>&1; then \
-	  shellcheck -x $(FRAMEWORK_ROOT)/lib/*.sh $(FRAMEWORK_ROOT)/bin/*.sh $(FRAMEWORK_ROOT)/tests/*.sh && \
-	  ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	  ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)" && \
+	  shellcheck -x $(FRAMEWORK_ROOT)/lib/*.sh $(FRAMEWORK_ROOT)/bin/*.sh $(FRAMEWORK_ROOT)/tests/*.sh \
+	    $(FRAMEWORK_ROOT)/bin/sf $(FRAMEWORK_ROOT)/sf-load.sh $(FRAMEWORK_ROOT)/bootstrap/*.sh && \
 	  shellcheck -x "$$ROOT/.githooks/pre-commit" "$$ROOT/.githooks/pre-push" "$$ROOT/.githooks/post-commit" && \
 	  echo "  shellcheck OK."; \
 	else \
@@ -94,3 +96,29 @@ install-hooks:
 generate-tests:
 	@echo "Erzeuge Modul-Testdateien..."
 	@bash $(FRAMEWORK_ROOT)/bin/generate-all-tests.sh
+
+# -----------------------------------------------------------------------------
+#  Release-Archiv bauen (reproduzierbar aus einem Git-Stand)
+#  make dist [REF=v1.2.3] -> dist/script-framework-<VERSION>.tar.gz + .sha256
+#  Gleicher Commit ergibt dasselbe Archiv (git archive + gzip -n).
+# -----------------------------------------------------------------------------
+dist:
+	@ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	REF="$${REF:-HEAD}"; \
+	VERSION="$$(git -C "$$ROOT" show "$$REF:VERSION" 2>/dev/null | tr -d '[:space:]')"; \
+	echo "$$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "Keine gültige VERSION in $$REF (committet?)"; exit 1; }; \
+	NAME="script-framework-$$VERSION"; \
+	mkdir -p "$$ROOT/dist" && \
+	git -C "$$ROOT" archive --format=tar --prefix="$$NAME/" "$$REF" | gzip -n -9 > "$$ROOT/dist/$$NAME.tar.gz" && \
+	(cd "$$ROOT/dist" && sha256sum "$$NAME.tar.gz" > "$$NAME.tar.gz.sha256") && \
+	echo "Built dist/$$NAME.tar.gz" && cat "$$ROOT/dist/$$NAME.tar.gz.sha256"
+
+# -----------------------------------------------------------------------------
+#  Prüft VERSION (SemVer) und optional, dass ein Release-Tag (TAG=v1.2.3) passt
+# -----------------------------------------------------------------------------
+verify-version:
+	@ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	VERSION="$$(tr -d '[:space:]' < "$$ROOT/VERSION")"; \
+	echo "$$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "VERSION ist keine SemVer-Version: $$VERSION"; exit 1; }; \
+	if [ -n "$${TAG:-}" ] && [ "$$TAG" != "v$$VERSION" ]; then echo "Tag $$TAG passt nicht zu VERSION $$VERSION"; exit 1; fi; \
+	echo "VERSION $$VERSION ok"

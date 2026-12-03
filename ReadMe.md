@@ -65,18 +65,40 @@ Skriptsprachen im Framework (Bash, PowerShell, Batch):
 | `make install-hooks`| Aktiviert Repo-Git-Hooks (`.githooks/`)         |
 | `make test`         | Alle Modul-Tests ausführen                      |
 | `make generate-tests` | Testdateien für alle Module generieren        |
+| `make dist`         | Release-Archiv + SHA-256 bauen (reproduzierbar) |
+| `make verify-version` | VERSION prüfen (optional gegen `TAG=vX.Y.Z`)  |
+
+## Verteilung
+
+Projekte kopieren keine Module, sondern pinnen eine Release-Version samt SHA-256 in
+`.script-framework`. Ein kleiner Bootstrap in `init.sh` installiert genau diese Version
+nach `/usr/local/lib/kns/script-framework/<version>/` (root-eigen, Prüfsumme geprüft);
+mehrere Versionen laufen nebeneinander. Verwaltung mit `Bash/bin/sf`
+(`install`, `pin`, `list`, `check`, `remove`).
+
+Details, Release-Ablauf und Modulregeln: [docs/DISTRIBUTION.md](./docs/DISTRIBUTION.md).
+
+```bash
+source "$SCRIPT_DIR/lib/sf-bootstrap.sh" && sf_bootstrap "$PROJECT_ROOT"
+source "$SF_HOME/Bash/sf-load.sh" && sf_load heartbeat
+```
 
 ## Struktur
+
+```text
 Script-Framework/
+ ├── VERSION                 aktuelle Version (SemVer)
  ├── Bash/
- ├── Evidence/
- ├── PowerShell/
- ├── BATCH/
- └── Templates/
+ │    ├── lib/               Module lib_<name>.sh
+ │    ├── bootstrap/         sf-bootstrap.sh (wird in Projekte kopiert)
+ │    ├── sf-load.sh         Modul-Loader und Versionsprüfung
+ │    ├── bin/               sf, Generatoren, update.sh
+ │    └── tests/             Modul- und Bootstrap-Tests
+ ├── Templates/              Kopfzeilen-Vorlage
+ └── docs/                   Entwicklung, CI/CD, Verteilung
+```
 
-## Lizenz
-
-Interne Nutzung.
+PowerShell- und Batch-Module folgen nach demselben Muster.
 
 ## Lizenz
 
