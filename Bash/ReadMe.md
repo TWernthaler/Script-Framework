@@ -13,6 +13,7 @@ Alle Module liegen unter `lib/` und sind alphabetisch sortiert:
 | lib_load_env.sh     | `lib_load_env()`        | Skript-spezifische .env.<name> laden + Pflicht-Defaults setzen |
 | lib_cli_parse.sh    | `lib_cli_parse()`       | CLI‑Parser (--help, --version, --dry-run, …)   |
 | lib_health_check.sh | `lib_health_check()`    | CPU, RAM, Disk, Netzwerk, DNS, Paketintegrität |
+| lib_heartbeat.sh    | `lib_heartbeat()` u. a. | Healthchecks-Pings (Start, Erfolg, Fehler, Exit-Code, Befehls-Wrapper) |
 | lib_json_log.sh     | `lib_json_log()`        | JSON‑Logging für SIEM                          |
 | lib_log.sh          | `lib_log_info()` u. a.  | Terminal‑Logging + Logfile‑Logging             |
 | lib_send_mail.sh    | `lib_send_mail()`       | E‑Mail‑Benachrichtigung                        |
@@ -24,6 +25,32 @@ Alle Module liegen unter `lib/` und sind alphabetisch sortiert:
 | lib_version.sh      | `lib_get_version()` u. a. | Git‑Versionierung                            |
 
 ---
+
+## Heartbeat (Healthchecks)
+
+`lib_heartbeat.sh` meldet geplante Jobs an eine Healthchecks-Instanz (Totmannschalter).
+Allein ladbar (`sf_load heartbeat`); Ping-Fehler brechen den Job nie ab.
+
+```bash
+export HEARTBEAT_URL="https://healthchecks.example.com/ping/<uuid>"   # oder BASE_URL + PING_KEY + SLUG
+lib_heartbeat_start
+if mein_job; then lib_heartbeat_success "fertig"; else lib_heartbeat_fail "Job fehlgeschlagen"; fi
+
+lib_heartbeat_run mein-job.sh --arg      # Kurzform: Start, Ausführung, Exit-Code-Ping, gibt rc zurück
+```
+
+| Variable | Bedeutung |
+|:--|:--|
+| `HEARTBEAT_URL` | Ping-URL eines Checks |
+| `HEARTBEAT_BASE_URL`, `HEARTBEAT_PING_KEY`, `HEARTBEAT_SLUG` | Alternative per Projekt-Ping-Key und Slug |
+| `HEARTBEAT_TIMEOUT`, `HEARTBEAT_RETRIES` | je Versuch Sekunden (10) und Wiederholungen (3) |
+| `HEARTBEAT_BODY_LIMIT` | max. Zeichen im Body (20000) |
+| `HEARTBEAT_LOG_FILE`, `HEARTBEAT_LOG_LINES` | Logauszug für Fehler-Pings (Standard `LOG_FILE`, 40 Zeilen) |
+| `HEARTBEAT_ALLOW_INSECURE` | `1` erlaubt `http://` außerhalb von localhost |
+| `DRY_RUN` | `1` sendet nichts |
+
+Sicherheit: Der Body wird über stdin an curl übergeben (ein Body wie `@/etc/shadow` wird
+nicht als Datei hochgeladen); die Check-UUID erscheint in Meldungen nur als `<redacted>`.
 
 ## Env-Konzept (Pflicht-Variablen)
 

@@ -2,6 +2,18 @@
 
 Alle relevanten Änderungen. Versionen folgen [SemVer](https://semver.org/lang/de/).
 
+## 1.1.0 – 2026-12-03
+
+### Neu
+- Modul `lib_heartbeat.sh`: Healthchecks-Pings `lib_heartbeat_start`, `_success`, `_fail`,
+  `_log`, `_exit <rc>` und Befehls-Wrapper `lib_heartbeat_run`; Konfiguration per
+  `HEARTBEAT_URL` oder Ping-Key + Slug; Run-ID für Laufzeitmessung, Body-Limit,
+  Logauszug bei Fehlern, `DRY_RUN`. Ping-Fehler sind nie fatal. Allein ladbar.
+- Sicherheit: Body über stdin (kein `@datei`-Upload), UUID in Meldungen maskiert,
+  `http://` nur für localhost oder mit `HEARTBEAT_ALLOW_INSECURE=1`.
+- Test `test_heartbeat.sh` (23 Prüfungen) gegen lokalen HTTP-Test-Server; Gegenproben
+  bestätigen, dass Datei-Upload, unmaskierte UUID und wechselnde Run-ID erkannt werden.
+
 ## 1.0.0 – 2026-12-03
 
 ### Neu
