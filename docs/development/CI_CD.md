@@ -321,3 +321,24 @@ bash Bash/tests/test_<module>.sh
 ---
 
 _Reviewed in consideration of the multi-platform strategy._
+
+---
+
+## Bekannte Einschränkung: SHA-256-Repository und `actions/checkout`
+
+Dieses Repository verwendet das Git-Objektformat **SHA-256** (nicht zu verwechseln mit
+Commit-Signaturen). `actions/checkout` legt lokal ein SHA-1-Repository an und scheitert
+daran mit `fatal: mismatched algorithms: client sha1; server sha256` (nachgewiesen mit
+v4.2.2, Stand 2026-12-03).
+
+- **Umgehung:** Alle Workflows nutzen einen eigenen Schritt
+  `Checkout Repository (SHA-256)` (`git init --object-format=sha256`, Fetch des
+  auslösenden Commits). Das Repository ist öffentlich, ein Token ist dafür nicht nötig.
+- **Überwachung:** `.github/workflows/probe-checkout-sha256.yml` prüft monatlich und manuell
+  die aktuelle Hauptversion von `actions/checkout`. Klappt der Checkout, legt der Workflow
+  ein Issue an; ebenso, wenn eine neue Hauptversion erscheint und der Prüf-Workflow
+  angehoben werden muss.
+- **Wenn unterstützt:** eigene Checkout-Schritte durch `actions/checkout` ersetzen
+  (auf Commit-SHA gepinnt) und diesen Abschnitt aktualisieren.
+- **Lokal:** Zum Klonen ist Git ≥ 2.29 nötig. Verteilt wird das Framework über
+  Release-Archive, Hosts brauchen dafür kein Git.

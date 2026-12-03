@@ -31,7 +31,7 @@ export QUIET=1
 MAIL_CALL_FILE="$tmp_dir/mail_calls.log"
 touch "$MAIL_CALL_FILE"
 
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 # Test-Stub: mail() wird indirekt durch lib_send_mail aufgerufen
 mail() {
   echo "mail called" >> "$MAIL_CALL_FILE"

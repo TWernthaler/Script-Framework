@@ -20,6 +20,10 @@ Alle relevanten Änderungen. Versionen folgen [SemVer](https://semver.org/lang/d
 ### Geändert
 - CI: eigener Checkout-Schritt für das SHA-256-Repository (`actions/checkout` unterstützt
   nur SHA-1).
+- CI: Wächter-Workflow `probe-checkout-sha256.yml` prüft monatlich, ob `actions/checkout`
+  SHA-256 unterstützt, und legt dann ein Issue an.
+- CI: ShellCheck und yamllint auf feste Versionen gepinnt (0.11.0.1 / 1.38.0); begründete
+  Ausnahme in `test_send_mail.sh` um den neuen ShellCheck-Code SC2329 ergänzt.
 - CI läuft auf `main` (vorher `master`, griff im neuen Repo nie); Actions auf Commit-SHAs
   gepinnt, `upload-artifact` v4, `setup-python` v5 ohne pip-Cache.
 - `make lint`: ShellCheck-Befunde in `lib/`, `bin/`, `tests/` werden nicht mehr durch die
