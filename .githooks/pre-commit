@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Repo-managed pre-commit quality gate
+
+set -e
+
+ROOT="$(git rev-parse --show-toplevel)"
+FAIL=0
+
+echo "==> pre-commit: Qualitätsprüfungen..."
+
+changed_bash=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(sh)$' || true)
+if [[ -n "$changed_bash" ]]; then
+  echo "--> Syntax-Check geänderter Bash-Dateien..."
+  while IFS= read -r file; do
+    if ! bash -n "$ROOT/$file" 2>&1; then
+      echo "  ✘ Syntax-Fehler: $file"
+      FAIL=1
+    else
+      echo "  ✔ $file"
+    fi
+  done <<< "$changed_bash"
+fi
+
+if command -v shellcheck >/dev/null 2>&1 && [[ -n "$changed_bash" ]]; then
+  echo "--> ShellCheck geänderter Bash-Dateien..."
+  while IFS= read -r file; do
+    if ! shellcheck -x "$ROOT/$file" 2>&1; then
+      echo "  ✘ ShellCheck-Fehler: $file"
+      FAIL=1
+    else
+      echo "  ✔ $file"
+    fi
+  done <<< "$changed_bash"
+fi
+
+changed_yaml=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(yml|yaml)$' || true)
+if command -v yamllint >/dev/null 2>&1 && [[ -n "$changed_yaml" ]]; then
+  echo "--> yamllint geänderter YAML-Dateien..."
+  while IFS= read -r file; do
+    if ! yamllint -c "$ROOT/.yamllint.yml" "$ROOT/$file" 2>&1; then
+      echo "  ✘ YAML-Lint-Fehler: $file"
+      FAIL=1
+    else
+      echo "  ✔ $file"
+    fi
+  done <<< "$changed_yaml"
+fi
+
+staged_env=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.env(\.[^.]+)?$' || true)
+if [[ -n "$staged_env" ]]; then
+  echo ""
+  echo "  ✘ SICHERHEIT: Unverschlüsselte .env-Datei(en) im Staging-Bereich:"
+  while IFS= read -r env_file; do
+    echo "     $env_file"
+  done <<< "$staged_env"
+  FAIL=1
+fi
+
+echo ""
+if [[ "$FAIL" -ne 0 ]]; then
+  echo "==> pre-commit: FEHLER – Commit abgebrochen."
+  exit 1
+fi
+
+echo "==> pre-commit: Alle Prüfungen bestanden."
+exit 0

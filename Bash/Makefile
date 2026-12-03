@@ -1,0 +1,96 @@
+# =============================================================================
+#  Makefile – Script-Framework (Bash)
+#  Purpose:   Verwaltung von Versionierung, Changelog, Releases und Tests
+#
+#  Notes:
+#    - Läuft im Verzeichnis Script-Framework/Bash/
+#    - Nutzt Git für Versionierung und Changelog
+#    - Führt Syntax-Checks und Modul-Tests aus
+# =============================================================================
+
+FRAMEWORK_ROOT := $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST))))
+
+.PHONY: version changelog release test syntax lint install-hooks generate-tests
+
+# -----------------------------------------------------------------------------
+#  Version anzeigen (aus Git-Tags)
+# -----------------------------------------------------------------------------
+version:
+	@echo "Version: $$(git -C $(FRAMEWORK_ROOT) describe --tags --always)"
+
+# -----------------------------------------------------------------------------
+#  Changelog generieren
+# -----------------------------------------------------------------------------
+changelog:
+	@git -C $(FRAMEWORK_ROOT) log \
+		--pretty=format:"## %h - %ad%n- %s%n" \
+		--date=short > $(FRAMEWORK_ROOT)/CHANGELOG.md
+	@echo "CHANGELOG.md aktualisiert."
+
+# -----------------------------------------------------------------------------
+#  Release vorbereiten
+# -----------------------------------------------------------------------------
+release:
+	@echo "Erstelle Release..."
+	@$(MAKE) changelog
+	@echo ""
+	@echo "Bitte neuen Tag setzen:"
+	@echo "  git tag -a vX.Y.Z -m \"Release\""
+	@echo ""
+
+# -----------------------------------------------------------------------------
+#  Syntax-Checks für alle Skripte
+# -----------------------------------------------------------------------------
+syntax:
+	@echo "Prüfe Bash-Syntax..."
+	@bash -n $(FRAMEWORK_ROOT)/bin/*.sh
+	@bash -n $(FRAMEWORK_ROOT)/lib/*.sh
+	@bash -n $(FRAMEWORK_ROOT)/tests/*.sh
+	@ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	bash -n "$$ROOT/.githooks/pre-commit" "$$ROOT/.githooks/pre-push" "$$ROOT/.githooks/post-commit"
+	@echo "Syntax-Checks OK."
+
+# -----------------------------------------------------------------------------
+#  Modul-Tests ausführen
+# -----------------------------------------------------------------------------
+test:
+	@echo "Starte Modul-Tests..."
+	@bash $(FRAMEWORK_ROOT)/tests/test-runner.sh
+
+# -----------------------------------------------------------------------------
+#  Linter – ShellCheck + yamllint (prophylaktische Qualitätsprüfung)
+# -----------------------------------------------------------------------------
+lint:
+	@echo "Starte Linting (shellcheck + yamllint)..."
+	@if command -v shellcheck >/dev/null 2>&1; then \
+	  shellcheck -x $(FRAMEWORK_ROOT)/lib/*.sh $(FRAMEWORK_ROOT)/bin/*.sh $(FRAMEWORK_ROOT)/tests/*.sh && \
+	  ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	  shellcheck -x "$$ROOT/.githooks/pre-commit" "$$ROOT/.githooks/pre-push" "$$ROOT/.githooks/post-commit" && \
+	  echo "  shellcheck OK."; \
+	else \
+	  echo "  shellcheck nicht verfügbar – übersprungen."; \
+	fi
+	@ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	if command -v yamllint >/dev/null 2>&1; then \
+	  yamllint -c "$$ROOT/.yamllint.yml" \
+	    $$(ls -d "$$ROOT"/azure-pipelines.yml "$$ROOT"/.gitlab-ci.yml "$$ROOT"/.github/workflows/*.yml 2>/dev/null) && \
+	  echo "  yamllint OK."; \
+	else \
+	  echo "  yamllint nicht verfügbar – übersprungen."; \
+	fi
+
+# -----------------------------------------------------------------------------
+#  Git-Hooks aus dem Repo aktivieren (teamweit reproduzierbar)
+# -----------------------------------------------------------------------------
+install-hooks:
+	@ROOT="$(shell git -C $(FRAMEWORK_ROOT) rev-parse --show-toplevel)"; \
+	git -C "$$ROOT" config core.hooksPath .githooks; \
+	chmod +x "$$ROOT/.githooks/"*; \
+	echo "Git-Hooks aktiviert über core.hooksPath=.githooks"
+
+# -----------------------------------------------------------------------------
+#  Tests für alle Module generieren
+# -----------------------------------------------------------------------------
+generate-tests:
+	@echo "Erzeuge Modul-Testdateien..."
+	@bash $(FRAMEWORK_ROOT)/bin/generate-all-tests.sh

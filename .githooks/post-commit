@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Repo-managed post-commit changelog update
+
+set -e
+
+ROOT="$(git rev-parse --show-toplevel)"
+git -C "$ROOT" log \
+  --pretty=format:"## %h - %ad%n- %s%n" \
+  --date=short > "$ROOT/CHANGELOG.md"

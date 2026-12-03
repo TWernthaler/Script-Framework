@@ -1,0 +1,39 @@
+# Build & Artifacts
+*.o
+*.a
+*.so
+*.log
+*.tmp
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+# Unverschlüsselte Env-Dateien NICHT versionieren (sensible Daten!)
+.env
+.env.*
+# Ausnahme: Ansible-Vault-verschlüsselte Env-Dateien sind sicher versionierbar
+!.env.*.vault
+venv/
+env/
+
+# OS
+Thumbs.db
+*.bak
+
+# Generated Files
+CHANGELOG.md
+*.generated
+
+# Test Coverage
+coverage/
+.coverage
+
+# Local validation and audit reports (do not version)
+reports/validation-audits/
+reports/*.txt

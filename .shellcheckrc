@@ -1,0 +1,8 @@
+# ShellCheck – Projekt-weite Konfiguration
+# Dokumentation: https://www.shellcheck.net/wiki/
+
+shell=bash
+
+# SC1091: Quell-Datei nicht verfolgbar – dynamische require-/source-Pfade sind
+#         im Framework bewusst eingesetzt (for module in lib/*.sh; do source ...).
+disable=SC1091

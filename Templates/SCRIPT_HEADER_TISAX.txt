@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  Script:        <scriptname>.sh
+#  Purpose:       <kurze Beschreibung>
+#
+#  Author:        <Name>
+#  Maintainer:    <Name>
+#
+#  Version:       <automatisch über get_version()>
+#  Commit:        <automatisch über get_commit()>
+#  Status:        <Stable|Testing|Deprecated>
+#
+#  Created:       <YYYY-MM-DD>
+#
+#  Change Log:
+#    <Version> (<Datum>)  <Beschreibung>
+#
+#  Compliance:
+#    - TISAX-konforme Dokumentation
+#    - Versionierung über Git-Tags
+#    - Änderungsnachweise über Git-Log
+#    - Klare Trennung von Funktionen und Runtime (main()-Pattern)
+# =============================================================================
